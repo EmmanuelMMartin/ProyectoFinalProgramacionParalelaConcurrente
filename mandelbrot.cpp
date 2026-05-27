@@ -27,7 +27,7 @@ struct Pixel {
 
 void generateMandelbrot(vector<Pixel>& image) {
     // Directiva OpenMP: Paraleliza el bucle for externo
-    #pragma omp parallel for schedule(guided, 16)
+    #pragma omp parallel for schedule(dynamic, 16)
     for (int y = 0; y < HEIGHT; ++y) {
         for (int x = 0; x < WIDTH; ++x) {
             double c_re = (x - WIDTH / 2.0) * 4.0 / WIDTH;
@@ -94,6 +94,19 @@ void savePPM(const string& filename, const vector<Pixel>& image) {
     file.close();
 }
 
+void calculateHistogramReduction(const vector<Pixel>& image) {
+    int histogram[256] = {0};
+
+    // Usamos reduction sobre el arreglo para evitar exclusión mutua y false sharing
+    #pragma omp parallel for reduction(+:histogram[:256])
+    for (size_t i = 0; i < image.size(); ++i) {
+        int colorValue = image[i].r;
+        histogram[colorValue]++; // Ya no necesitamos atomic
+    }
+
+    cout << "Pixeles puros oscuros (R=0): " << histogram[0] << endl;
+}
+
 int main() {
     vector<Pixel> image1(WIDTH * HEIGHT);
     vector<Pixel> image2(WIDTH * HEIGHT);
@@ -115,6 +128,13 @@ int main() {
     cout << "Tiempo Tarea B: " << durationB.count() << " ms\n" << endl;
     
     cout << "Tiempo Total: " << durationA.count() + durationB.count() << " ms\n" << endl;
+
+    cout << "Calculando Histograma (Atomic)..." << endl;
+    auto startH = high_resolution_clock::now();
+    calculateHistogramReduction(image2);
+    auto endH = high_resolution_clock::now();
+    auto durationH = duration_cast<milliseconds>(endH - startH);
+    cout << "Tiempo Histograma: " << durationH.count() << " ms\n" << endl;
 
     savePPM("output/mandelbrot_filtered.ppm", image2);
 
