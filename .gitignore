@@ -1,0 +1,25 @@
+# 1. Ejecutables y binarios compilados
+*.o
+*.out
+*.exe
+*.so
+*.dll
+
+# 2. Imágenes generadas (CRÍTICO - Tarea A y B)
+*.ppm
+*.bmp
+*.png
+*.jpg
+*.jpeg
+/output/
+/out/
+/imagenes/
+
+# 3. Archivos de depuración y profiling
+*.log
+gmon.out
+*.prof
+
+# 4. Archivos temporales del sistema y editores
+.DS_Store
+.vscode/
