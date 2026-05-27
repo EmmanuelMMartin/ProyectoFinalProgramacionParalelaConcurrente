@@ -3,16 +3,15 @@
 #include <complex>
 #include <chrono>
 #include <fstream>
+#include <omp.h> // Librería de OpenMP
 
 using namespace std;
 using namespace std::chrono;
 
-// Configuración de Ultra-Alta Resolución (8K)
 const int WIDTH = 7680;
 const int HEIGHT = 4320;
 const int MAX_ITER = 1000;
 
-// Kernel de convolución (Desenfoque pesado 5x5)
 const int KERNEL_SIZE = 5;
 const double blurKernel[5][5] = {
     {1/273.0, 4/273.0,  7/273.0,  4/273.0,  1/273.0},
@@ -22,16 +21,15 @@ const double blurKernel[5][5] = {
     {1/273.0, 4/273.0,  7/273.0,  4/273.0,  1/273.0}
 };
 
-// Estructura para pixeles RGB
 struct Pixel {
     unsigned char r, g, b;
 };
 
-// Tarea A: Generar el Conjunto de Mandelbrot
 void generateMandelbrot(vector<Pixel>& image) {
+    // Directiva OpenMP: Paraleliza el bucle for externo
+    #pragma omp parallel for
     for (int y = 0; y < HEIGHT; ++y) {
         for (int x = 0; x < WIDTH; ++x) {
-            // Mapear coordenadas de pixeles al plano complejo
             double c_re = (x - WIDTH / 2.0) * 4.0 / WIDTH;
             double c_im = (y - HEIGHT / 2.0) * 4.0 / WIDTH;
             
@@ -45,10 +43,9 @@ void generateMandelbrot(vector<Pixel>& image) {
                 iter++;
             }
             
-            // Coloreado simple
             int index = y * WIDTH + x;
             if (iter == MAX_ITER) {
-                image[index] = {0, 0, 0}; // Negro interior
+                image[index] = {0, 0, 0};
             } else {
                 image[index] = {
                     static_cast<unsigned char>(iter % 256),
@@ -60,10 +57,11 @@ void generateMandelbrot(vector<Pixel>& image) {
     }
 }
 
-// Tarea B: Aplicar Filtro de Convolución 2D Pesado
 void applyConvolution(const vector<Pixel>& input, vector<Pixel>& output) {
     int offset = KERNEL_SIZE / 2;
     
+    // Directiva OpenMP: Paraleliza el bucle for externo
+    #pragma omp parallel for
     for (int y = offset; y < HEIGHT - offset; ++y) {
         for (int x = offset; x < WIDTH - offset; ++x) {
             double r = 0, g = 0, b = 0;
@@ -89,7 +87,6 @@ void applyConvolution(const vector<Pixel>& input, vector<Pixel>& output) {
     }
 }
 
-// Guardar la imagen en formato PPM (Binario P6 para velocidad)
 void savePPM(const string& filename, const vector<Pixel>& image) {
     ofstream file(filename, ios::binary);
     file << "P6\n" << WIDTH << " " << HEIGHT << "\n255\n";
@@ -98,18 +95,19 @@ void savePPM(const string& filename, const vector<Pixel>& image) {
 }
 
 int main() {
-    // Reservar memoria para 8K (aprox ~100MB por imagen)
     vector<Pixel> image1(WIDTH * HEIGHT);
     vector<Pixel> image2(WIDTH * HEIGHT);
 
-    cout << "Iniciando Tarea A: Generacion de Mandelbrot 8K..." << endl;
+    cout << "Usando " << omp_get_max_threads() << " hilos de ejecucion." << endl;
+
+    cout << "Iniciando Tarea A: Generacion de Mandelbrot 8K (OpenMP)..." << endl;
     auto startA = high_resolution_clock::now();
     generateMandelbrot(image1);
     auto endA = high_resolution_clock::now();
     auto durationA = duration_cast<milliseconds>(endA - startA);
     cout << "Tiempo Tarea A: " << durationA.count() << " ms\n" << endl;
 
-    cout << "Iniciando Tarea B: Filtro de Convolucion 2D..." << endl;
+    cout << "Iniciando Tarea B: Filtro de Convolucion 2D (OpenMP)..." << endl;
     auto startB = high_resolution_clock::now();
     applyConvolution(image1, image2);
     auto endB = high_resolution_clock::now();
@@ -118,9 +116,7 @@ int main() {
     
     cout << "Tiempo Total: " << durationA.count() + durationB.count() << " ms\n" << endl;
 
-    cout << "Guardando imagen resultante..." << endl;
     savePPM("output/mandelbrot_filtered.ppm", image2);
-    cout << "Proceso finalizado. Imagen guardada en output/mandelbrot_filtered.ppm" << endl;
 
     return 0;
 }
