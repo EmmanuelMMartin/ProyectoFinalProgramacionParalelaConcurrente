@@ -60,12 +60,15 @@ void generateMandelbrot(vector<Pixel>& image) {
 void applyConvolution(const vector<Pixel>& input, vector<Pixel>& output) {
     int offset = KERNEL_SIZE / 2;
     
-    // Directiva OpenMP: Paraleliza el bucle for externo
+    // Nivel 1: Paralelismo de Hilos (Reparte la imagen entre tus 12 hilos)
     #pragma omp parallel for
     for (int y = offset; y < HEIGHT - offset; ++y) {
         for (int x = offset; x < WIDTH - offset; ++x) {
+            // Las variables DEBEN declararse aquí adentro para cada píxel
             double r = 0, g = 0, b = 0;
             
+            // Nivel 2: Vectorización SIMD (Empaqueta las operaciones matemáticas del kernel)
+            #pragma omp simd reduction(+:r,g,b) collapse(2)
             for (int ky = -offset; ky <= offset; ++ky) {
                 for (int kx = -offset; kx <= offset; ++kx) {
                     int pixelIndex = (y + ky) * WIDTH + (x + kx);
