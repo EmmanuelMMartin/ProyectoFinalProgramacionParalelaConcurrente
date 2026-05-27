@@ -27,7 +27,7 @@ struct Pixel {
 
 void generateMandelbrot(vector<Pixel>& image) {
     // Directiva OpenMP: Paraleliza el bucle for externo
-    #pragma omp parallel for
+    #pragma omp parallel for schedule(guided, 16)
     for (int y = 0; y < HEIGHT; ++y) {
         for (int x = 0; x < WIDTH; ++x) {
             double c_re = (x - WIDTH / 2.0) * 4.0 / WIDTH;
